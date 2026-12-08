@@ -5,7 +5,7 @@
 :foreach s in=[/system scheduler find where name~"hmm-tg"] do={/system scheduler remove $s}
 :delay 1s
 /system script add name=hmm-tg-conf owner=admin source="
-:global tgKey; :if ([:len $tgKey] = 0) do={ :set tgKey \"\" }
+:global tgKey; :if ([:len \$tgKey] = 0) do={ :set tgKey \"\" }
 :global tgUrl \"https://hmm-ai-proxy-vercel.vercel.app/tg\";
 :global tgFeatures \"\";
 :global tgIfaces \"\";
@@ -27,7 +27,7 @@
 "
 /system script add name=hmm-tg-evt owner=admin source="
 :global tgKey; :global tgUrl; :global tgEnc;
-:local t [$tgEnc \$1]; :local a [$tgEnc \$2]; :local b [$tgEnc \$3]; :local c [$tgEnc \$4]; :local d [$tgEnc \$5];
+:local t [\$tgEnc \$1]; :local a [\$tgEnc \$2]; :local b [\$tgEnc \$3]; :local c [\$tgEnc \$4]; :local d [\$tgEnc \$5];
 :do { /tool fetch mode=https check-certificate=no output=none url=(\$tgUrl . \"?op=event&k=\" . \$tgKey . \"&type=\" . \$t . \"&d1=\" . \$a . \"&d2=\" . \$b . \"&d3=\" . \$c . \"&d4=\" . \$d) } on-error={}
 "
 /system script add name=hmm-tg-beacon owner=admin source="
@@ -40,7 +40,7 @@
 :local act [:len [/ip hotspot active find]];
 :local ver [/system resource get version];
 :local brd [/system resource get board-name];
-:local url (\$tgUrl . \"?op=beacon&k=\" . \$tgKey . \"&up=\" . [$tgEnc \$up] . \"&cpu=\" . \$cpu . \"&mem=\" . \$mem . \"&temp=\" . [$tgEnc \$temp] . \"&act=\" . \$act . \"&ver=\" . [$tgEnc \$ver] . \"&brd=\" . [$tgEnc \$brd]);
+:local url (\$tgUrl . \"?op=beacon&k=\" . \$tgKey . \"&up=\" . [\$tgEnc \$up] . \"&cpu=\" . \$cpu . \"&mem=\" . \$mem . \"&temp=\" . [\$tgEnc \$temp] . \"&act=\" . \$act . \"&ver=\" . [\$tgEnc \$ver] . \"&brd=\" . [\$tgEnc \$brd]);
 :do { /tool fetch mode=https check-certificate=no dst-path=hmm-tg-resp.rsc url=\$url } on-error={}
 :delay 2s;
 :do { /import file-name=hmm-tg-resp.rsc } on-error={}
@@ -50,10 +50,10 @@
 /system script add name=hmm-tg-ensure owner=admin source="
 :global tgFeatures; :global tgIfaces;
 :local has do={ :return ([:find \$tgFeatures \$1] >= 0) };
-:if ([$has \"loop\"]) do={
+:if ([\$has \"loop\"]) do={
   :foreach i in=[/interface ethernet find] do={ :do { /interface ethernet set \$i loop-protect=on } on-error={} }
 }
-:if ([$has \"dhcp_rogue\"]) do={
+:if ([\$has \"dhcp_rogue\"]) do={
   :foreach s in=[/ip dhcp-server find] do={
     :local ifc [/ip dhcp-server get \$s interface];
     :if ([:len [/ip dhcp-server alert find where interface=\$ifc]] = 0) do={
@@ -63,12 +63,12 @@
 } else={
   :foreach a in=[/ip dhcp-server alert find where on-alert=hmm-tg-noop] do={ :do { /ip dhcp-server alert remove \$a } on-error={} }
 }
-:if ([$has \"dhcp_back\"]) do={
+:if ([\$has \"dhcp_back\"]) do={
   :foreach s in=[/ip dhcp-server find] do={ :do { /ip dhcp-server set \$s lease-script=hmm-tg-lease } on-error={} }
 } else={
   :foreach s in=[/ip dhcp-server find] do={ :if ([/ip dhcp-server get \$s lease-script] = \"hmm-tg-lease\") do={ :do { /ip dhcp-server set \$s lease-script=\"\" } on-error={} } }
 }
-:if ([$has \"netwatch\"]) do={
+:if ([\$has \"netwatch\"]) do={
   :foreach n in=[/tool netwatch find] do={
     :local h [/tool netwatch get \$n host];
     /tool netwatch set \$n up-script=(\"/system script run hmm-tg-nw-up\") down-script=(\"/system script run hmm-tg-nw-down\") comment=([/tool netwatch get \$n comment]);
@@ -82,18 +82,18 @@
 /system script add name=hmm-tg-noop owner=admin source=":put 1"
 /system script add name=hmm-tg-nw-up owner=admin source="
 :global tgKey; :global tgUrl; :global tgEnc;
-:local h $\"host\";
-:do { /tool fetch mode=https check-certificate=no output=none url=(\$tgUrl . \"?op=event&k=\" . \$tgKey . \"&type=nw&d1=\" . [$tgEnc \$h] . \"&d2=up&d3=\" . [$tgEnc \$h]) } on-error={}
+:local h \$\"host\";
+:do { /tool fetch mode=https check-certificate=no output=none url=(\$tgUrl . \"?op=event&k=\" . \$tgKey . \"&type=nw&d1=\" . [\$tgEnc \$h] . \"&d2=up&d3=\" . [\$tgEnc \$h]) } on-error={}
 "
 /system script add name=hmm-tg-nw-down owner=admin source="
 :global tgKey; :global tgUrl; :global tgEnc;
-:local h $\"host\";
-:do { /tool fetch mode=https check-certificate=no output=none url=(\$tgUrl . \"?op=event&k=\" . \$tgKey . \"&type=nw&d1=\" . [$tgEnc \$h] . \"&d2=down&d3=\" . [$tgEnc \$h]) } on-error={}
+:local h \$\"host\";
+:do { /tool fetch mode=https check-certificate=no output=none url=(\$tgUrl . \"?op=event&k=\" . \$tgKey . \"&type=nw&d1=\" . [\$tgEnc \$h] . \"&d2=down&d3=\" . [\$tgEnc \$h]) } on-error={}
 "
 /system script add name=hmm-tg-lease owner=admin source="
 :global tgKey; :global tgUrl; :global tgEnc;
 :if (\$leaseBound = 1) do={
-  :do { /tool fetch mode=https check-certificate=no output=none url=(\$tgUrl . \"?op=event&k=\" . \$tgKey . \"&type=lease&d1=\" . [$tgEnc \$leaseActMAC] . \"&d2=\" . [$tgEnc \$leaseActIP] . \"&d3=\" . [$tgEnc \$leaseServerName]) } on-error={}
+  :do { /tool fetch mode=https check-certificate=no output=none url=(\$tgUrl . \"?op=event&k=\" . \$tgKey . \"&type=lease&d1=\" . [\$tgEnc \$leaseActMAC] . \"&d2=\" . [\$tgEnc \$leaseActIP] . \"&d3=\" . [\$tgEnc \$leaseServerName]) } on-error={}
 }
 "
 /system script add name=hmm-tg-watch owner=admin source="
@@ -111,26 +111,28 @@
     :local m (\$all->\$i); :local msg (\$m->\"message\"); :local topics (\$m->\"topics\");
     :if (([:find \$msg \"unknown dhcp server\"] >= 0) and ([:find \$tgFeatures \"dhcp_rogue\"] >= 0)) do={
       :local mac \"\"; :local ip \"\";
-      :local p [:find \$msg \"mac "]; :if (\$p >= 0) do={ :set mac [:pick \$msg (\$p+4) (\$p+21)] }
-      :local q [:find \$msg \" ip "]; :if (\$q >= 0) do={ :set ip [:pick \$msg (\$q+4) (\$q+20)] }
+      :local p [:find \$msg \"mac \"]; :if (\$p >= 0) do={ :set mac [:pick \$msg (\$p+4) (\$p+21)] }
+      :local q [:find \$msg \" ip \"]; :if (\$q >= 0) do={ :set ip [:pick \$msg (\$q+4) (\$q+20)] }
       :do { /system script run hmm-tg-evt } on-error={}
     }
     :if (([:find \$msg \"loop detected\"] >= 0) and ([:find \$tgFeatures \"loop\"] >= 0)) do={
       :local ifc [:pick \$msg 0 [:find \$msg \" \"]];
-      :do { /tool fetch mode=https check-certificate=no output=none url=(\$tgUrl . \"?op=event&k=\" . \$tgKey . \"&type=loop&d1=\" . [$tgEnc \$ifc]) } on-error={}
+      :do { /tool fetch mode=https check-certificate=no output=none url=(\$tgUrl . \"?op=event&k=\" . \$tgKey . \"&type=loop&d1=\" . [\$tgEnc \$ifc]) } on-error={}
     }
     :if (([:find \$msg \"logged in\"] >= 0) and ([:find \$topics \"account\"] >= 0) and ([:find \$tgFeatures \"router_login\"] >= 0)) do={
       :local u \"\"; :local fr \"\";
-      :local p [:find \$msg \"user "]; :if (\$p >= 0) do={ :local r [:find \$msg \" \" (\$p+5)]; :if (\$r > \$p) do={ :set u [:pick \$msg (\$p+5) \$r] } }
-      :local q [:find \$msg \"from "]; :if (\$q >= 0) do={ :local r2 [:find \$msg \" \" (\$q+5)]; :if (\$r2 > \$q) do={ :set fr [:pick \$msg (\$q+5) \$r2] } else={ :set fr [:pick \$msg (\$q+5) [:len \$msg]] } }
-      :do { /tool fetch mode=https check-certificate=no output=none url=(\$tgUrl . \"?op=event&k=\" . \$tgKey . \"&type=rlogin&d1=\" . [$tgEnc \$u] . \"&d2=\" . [$tgEnc \$fr]) } on-error={}
+      :local p [:find \$msg \"user \"]; :if (\$p >= 0) do={ :local r [:find \$msg \" \" (\$p+5)]; :if (\$r > \$p) do={ :set u [:pick \$msg (\$p+5) \$r] } }
+      :local q [:find \$msg \"from \"]; :if (\$q >= 0) do={ :local r2 [:find \$msg \" \" (\$q+5)]; :if (\$r2 > \$q) do={ :set fr [:pick \$msg (\$q+5) \$r2] } else={ :set fr [:pick \$msg (\$q+5) [:len \$msg]] } }
+      :do { /tool fetch mode=https check-certificate=no output=none url=(\$tgUrl . \"?op=event&k=\" . \$tgKey . \"&type=rlogin&d1=\" . [\$tgEnc \$u] . \"&d2=\" . [\$tgEnc \$fr]) } on-error={}
     }
     :if (([:find \$msg \"logged in\"] >= 0) and ([:find \$topics \"hotspot\"] >= 0) and ([:find \$tgFeatures \"card_login\"] >= 0)) do={
       :local u2 \$msg;
       :local p [:find \$msg \" (\"]; :if (\$p >= 0) do={ :set u2 [:pick \$msg 0 \$p] }
       :local prof \"\"; :do { :set prof [/ip hotspot user get [find name=\$u2] profile] } on-error={}
-      :do { /tool fetch mode=https check-certificate=no output=none url=(\$tgUrl . \"?op=event&k=\" . \$tgKey . \"&type=login&d1=\" . [$tgEnc \$u2] . \"&d2=\" . [$tgEnc \$prof]) } on-error={}
+      :do { /tool fetch mode=https check-certificate=no output=none url=(\$tgUrl . \"?op=event&k=\" . \$tgKey . \"&type=login&d1=\" . [\$tgEnc \$u2] . \"&d2=\" . [\$tgEnc \$prof]) } on-error={}
     }
+  }
+}
 :if ([:find \$tgFeatures \"inet\"] >= 0) do={
   :local upNow false;
   :do { :set upNow ([:len [/ping 1.1.1.1 count=1 interval=500ms as-value]] > 0) } on-error={}
@@ -160,7 +162,6 @@
     }
   }
 }
-}
 "
 /system script add name=hmm-tg-cmd owner=admin source="
 :global tgKey; :global tgUrl; :global tgEnc; :global tgCmdId; :global tgCmdType; :global tgCmdArg;
@@ -174,7 +175,7 @@
   :local temp \"\"; :do { :set temp [/system health get temperature] } on-error={}
   :local act [:len [/ip hotspot active find]];
   :local ver [/system resource get version]; :local brd [/system resource get board-name];
-  :do { /tool fetch mode=https check-certificate=no output=none url=(\$base . \"&rtype=status&v1=\" . [$tgEnc \$brd] . \"&v2=\" . [$tgEnc \$ver] . \"&v3=\" . [$tgEnc \$up] . \"&v4=\" . \$cpu . \"&v5=\" . \$mem . \"&v6=\" . [$tgEnc \$temp] . \"&v7=\" . \$act) } on-error={}
+  :do { /tool fetch mode=https check-certificate=no output=none url=(\$base . \"&rtype=status&v1=\" . [\$tgEnc \$brd] . \"&v2=\" . [\$tgEnc \$ver] . \"&v3=\" . [\$tgEnc \$up] . \"&v4=\" . \$cpu . \"&v5=\" . \$mem . \"&v6=\" . [\$tgEnc \$temp] . \"&v7=\" . \$act) } on-error={}
 }
 :if (\$tgCmdType = \"active\") do={
   :local names \"\"; :local n 0;
@@ -182,7 +183,7 @@
     :if (\$n < 15) do={ :local u [/ip hotspot active get \$a user]; :set names (\$names . \$u . \"|\"); :set n (\$n+1) }
   }
   :local tot [:len [/ip hotspot active find]];
-  :do { /tool fetch mode=https check-certificate=no output=none url=(\$base . \"&rtype=active&v1=\" . \$tot . \"&v2=\" . [$tgEnc \$names]) } on-error={}
+  :do { /tool fetch mode=https check-certificate=no output=none url=(\$base . \"&rtype=active&v1=\" . \$tot . \"&v2=\" . [\$tgEnc \$names]) } on-error={}
 }
 :if (\$tgCmdType = \"aps\") do={
   :local list \"\"; :local up 0; :local dn 0;
@@ -191,12 +192,12 @@
     :if (\$st = \"up\") do={ :set up (\$up+1) } else={ :set dn (\$dn+1) }
     :set list (\$list . \$h . \"=\" . \$st . \"|\");
   }
-  :do { /tool fetch mode=https check-certificate=no output=none url=(\$base . \"&rtype=aps&v1=\" . \$up . \"&v2=\" . \$dn . \"&v3=\" . [$tgEnc \$list]) } on-error={}
+  :do { /tool fetch mode=https check-certificate=no output=none url=(\$base . \"&rtype=aps&v1=\" . \$up . \"&v2=\" . \$dn . \"&v3=\" . [\$tgEnc \$list]) } on-error={}
 }
 :if (\$tgCmdType = \"pkglist\") do={
   :local list \"\";
   :foreach p in=[/ip hotspot user profile find] do={ :set list (\$list . [/ip hotspot user profile get \$p name] . \"|\") }
-  :do { /tool fetch mode=https check-certificate=no output=none url=(\$base . \"&rtype=pkglist&v1=\" . [$tgEnc \$list]) } on-error={}
+  :do { /tool fetch mode=https check-certificate=no output=none url=(\$base . \"&rtype=pkglist&v1=\" . [\$tgEnc \$list]) } on-error={}
 }
 :if (\$tgCmdType = \"gencard\") do={
   :local t [:tostr [/system clock get time]];
@@ -205,7 +206,7 @@
   :local code (\$digits . \$cnt);
   :do { /ip hotspot user add name=\$code password=\$code profile=\$tgCmdArg comment=\"tg-bot\" } on-error={ :set ok 0 }
   :if (\$ok = 1) do={
-    :do { /tool fetch mode=https check-certificate=no output=none url=(\$base . \"&rtype=gencard&v1=\" . \$code . \"&v2=\" . [$tgEnc \$tgCmdArg]) } on-error={}
+    :do { /tool fetch mode=https check-certificate=no output=none url=(\$base . \"&rtype=gencard&v1=\" . \$code . \"&v2=\" . [\$tgEnc \$tgCmdArg]) } on-error={}
   } else={
     :do { /tool fetch mode=https check-certificate=no output=none url=(\$base . \"&rtype=err&v1=gencard\") } on-error={}
   }
@@ -287,7 +288,7 @@
       }
     }
   }
-  :do { /tool fetch mode=https check-certificate=no output=none url=(\$base . \"&rtype=conflict&v1=\" . \$cnt . \"&v2=\" . [$tgEnc \$found]) } on-error={}
+  :do { /tool fetch mode=https check-certificate=no output=none url=(\$base . \"&rtype=conflict&v1=\" . \$cnt . \"&v2=\" . [\$tgEnc \$found]) } on-error={}
 }
 :if (\$tgCmdType = \"stock\") do={
   :local tot [:len [/ip hotspot user find]];
