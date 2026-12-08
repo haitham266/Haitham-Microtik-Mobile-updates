@@ -1,10 +1,11 @@
 # HMM Telegram Bot - router scripts (test)
+:do { /tool fetch mode=https check-certificate=no output=none url=("https://hmm-ai-proxy-vercel.vercel.app/tg" . "?op=result&k=" . $tgKey . "&id=p0&rtype=probe&v1=started") } on-error={}
 # key: (set by link line)
 # remove old copy first
 :foreach s in=[/system script find where name~"hmm-tg"] do={/system script remove $s}
 :foreach s in=[/system scheduler find where name~"hmm-tg"] do={/system scheduler remove $s}
 :delay 1s
-/system script add name=hmm-tg-conf owner=admin source=":global tgKey; :if ([:len \$tgKey] = 0) do={ :set tgKey \"\" }\r\n:global tgUrl \"https://hmm-ai-proxy-vercel.vercel.app/tg\";\r\n:global tgFeatures \"\";\r\n:global tgIfaces \"\";\r\n:global tgStockMin \"20\";\r\n:global tgCmdId \"\"; :global tgCmdType \"\"; :global tgCmdArg \"\";\r\n:global tgNow 0; :global tgLogCount 0; :global tgInetUp 1; :global tgInetDownAt 0; :global tgExpCnt 0;"
+/system script add name=hmm-tg-conf owner=admin source=":global tgKey; :if ([:len \$tgKey] = 0) do={ :set tgKey \"\" }\r\n:global tgUrl \"https://hmm-ai-proxy-vercel.vercel.app/tg\";\r\n:global tgFeatures \"\";\r\n:global tgIfaces \"\";\r\n:global tgStockMin \"20\";\r\n:global tgCmdId \"\"; :global tgCmdType \"\"; :global tgCmdArg \"\";\r\n:global tgNow 0; :global tgLogCount 0; :global tgInetUp 1; :global tgInetDownAt 0; :global tgExpCnt 0;\r\n:global tgV 4;"
 /system script add name=hmm-tg-enc owner=admin source=":global tgEnc do={\r\n  :local s [:tostr \$1]; :local out \"\";\r\n  :local ok \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789:.,|/_-=\";\r\n  :for i from=0 to=([:len \$s]-1) do={\r\n    :local c [:pick \$s \$i];\r\n    :if (\$c = \" \") do={ :set out (\$out . \"%20\") } else={ :if ([:find \$ok \$c] >= 0) do={ :set out (\$out . \$c) } }\r\n  }\r\n  :return \$out;\r\n};"
 /system script add name=hmm-tg-evt owner=admin source=":global tgKey; :global tgUrl; :global tgEnc;\r\n:local t [\$tgEnc \$1]; :local a [\$tgEnc \$2]; :local b [\$tgEnc \$3]; :local c [\$tgEnc \$4]; :local d [\$tgEnc \$5];\r\n:do { /tool fetch mode=https check-certificate=no output=none url=(\$tgUrl . \"?op=event&k=\" . \$tgKey . \"&type=\" . \$t . \"&d1=\" . \$a . \"&d2=\" . \$b . \"&d3=\" . \$c . \"&d4=\" . \$d) } on-error={}"
 /system script add name=hmm-tg-beacon owner=admin source=":global tgKey; :global tgUrl; :global tgEnc;\r\n:local up [/system resource get uptime];\r\n:local cpu [/system resource get cpu-load];\r\n:local memT [/system resource get total-memory]; :local memF [/system resource get free-memory];\r\n:local mem (100 - (\$memF * 100 / \$memT));\r\n:local temp \"\"; :do { :set temp [/system health get temperature] } on-error={}\r\n:local act [:len [/ip hotspot active find]];\r\n:local ver [/system resource get version];\r\n:local brd [/system resource get board-name];\r\n:local url (\$tgUrl . \"?op=beacon&k=\" . \$tgKey . \"&up=\" . [\$tgEnc \$up] . \"&cpu=\" . \$cpu . \"&mem=\" . \$mem . \"&temp=\" . [\$tgEnc \$temp] . \"&act=\" . \$act . \"&ver=\" . [\$tgEnc \$ver] . \"&brd=\" . [\$tgEnc \$brd]);\r\n:do { /tool fetch mode=https check-certificate=no dst-path=hmm-tg-resp.rsc url=\$url } on-error={}\r\n:delay 2s;\r\n:do { /import file-name=hmm-tg-resp.rsc } on-error={}\r\n:do { /file remove hmm-tg-resp.rsc } on-error={}\r\n:do { /system script run hmm-tg-ensure } on-error={}"
@@ -16,9 +17,10 @@
 /system scheduler add name=hmm-tg-beacon interval=1m on-event=hmm-tg-beacon
 /system scheduler add name=hmm-tg-watch interval=30s on-event=hmm-tg-watch
 # run enc + conf + first beacon now
-/system script run hmm-tg-enc
-/system script run hmm-tg-conf
-# v4 self-test probe: cmd+enc+result round-trip, result lands in Routers.meta
+:do { /tool fetch mode=https check-certificate=no output=none url=("https://hmm-ai-proxy-vercel.vercel.app/tg" . "?op=result&k=" . $tgKey . "&id=p1&rtype=probe&v1=added") } on-error={}
+:do { /system script run hmm-tg-enc } on-error={}
+:do { /system script run hmm-tg-conf } on-error={}
+:do { /tool fetch mode=https check-certificate=no output=none url=("https://hmm-ai-proxy-vercel.vercel.app/tg" . "?op=result&k=" . $tgKey . "&id=p2&rtype=probe&v1=confv" . "&v2=" . $tgV) } on-error={}
 :global tgCmdId "probe1"; :global tgCmdType "probe"; :global tgCmdArg "";
 :do { /system script run hmm-tg-cmd } on-error={}
 :global tgCmdId ""; :global tgCmdType "";
